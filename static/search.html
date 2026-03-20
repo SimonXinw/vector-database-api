@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>向量数据库 - 文档检索</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .nav-links {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .nav-link {
+            color: white;
+            text-decoration: none;
+            margin: 0 15px;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+
+        .nav-link:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .nav-link.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .search-btn {
+            padding: 15px 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .search-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .config-section {
+            margin-bottom: 30px;
+        }
+
+        .config-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .config-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .config-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .config-input {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .config-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .results-section {
+            margin-top: 30px;
+            display: none;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .results-count {
+            font-size: 16px;
+            color: #666;
+        }
+
+        .result-item {
+            background: #f8f9ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .result-title {
+            font-weight: bold;
+            color: #333;
+            font-size: 16px;
+        }
+
+        .result-score {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .result-content {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .result-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 12px;
+            color: #999;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+
+        .no-results-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+        }
+
+        .highlight {
+            background: #fff3cd;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .filter-section {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .checkbox-label {
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 向量数据库检索</h1>
+        
+        <div class="nav-links">
+            <a href="/upload.html" class="nav-link">📄 上传文档</a>
+            <a href="/" class="nav-link active">🔍 检索文档</a>
+            <a href="/docs" class="nav-link">📖 API文档</a>
+        </div>
+
+        <div class="card">
+            <div class="search-box">
+                <input type="text" class="search-input" id="searchInput" placeholder="输入查询内容，例如：什么是机器学习？">
+                <button class="search-btn" id="searchBtn">🔍 搜索</button>
+            </div>
+
+            <div class="config-section">
+                <div class="config-title">⚙️ 检索配置</div>
+                <div class="config-grid">
+                    <div class="config-item">
+                        <label class="config-label">返回结果数量 (Top K)</label>
+                        <input type="number" class="config-input" id="topK" value="5" min="1" max="100">
+                    </div>
+                    <div class="config-item">
+                        <label class="config-label">最低相似度阈值 (0-1)</label>
+                        <input type="number" class="config-input" id="minScore" placeholder="例如: 0.5（留空则不过滤）" min="0" max="1" step="0.1">
+                    </div>
+                </div>
+                
+                <div class="filter-section">
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="highlightMatch">
+                        <label class="checkbox-label" for="highlightMatch">高亮匹配关键词</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <div>正在检索...</div>
+            </div>
+
+            <div class="results-section" id="resultsSection">
+                <div class="results-header">
+                    <div class="config-title">📊 检索结果</div>
+                    <div class="results-count" id="resultsCount"></div>
+                </div>
+                <div id="resultsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const loading = document.getElementById('loading');
+        const resultsSection = document.getElementById('resultsSection');
+        const resultsList = document.getElementById('resultsList');
+        const resultsCount = document.getElementById('resultsCount');
+
+        // 回车搜索
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+
+        // 点击搜索
+        searchBtn.addEventListener('click', performSearch);
+
+        // 执行搜索
+        async function performSearch() {
+            const query = searchInput.value.trim();
+            if (!query) {
+                showToast('请输入查询内容', 'error');
+                return;
+            }
+
+            const topK = parseInt(document.getElementById('topK').value) || 5;
+            const minScore = document.getElementById('minScore').value;
+            const highlightMatch = document.getElementById('highlightMatch').checked;
+
+            searchBtn.disabled = true;
+            loading.style.display = 'block';
+            resultsSection.style.display = 'none';
+
+            try {
+                const requestBody = {
+                    query: query,
+                    top_k: topK
+                };
+
+                if (minScore) {
+                    requestBody.min_score = parseFloat(minScore);
+                }
+
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                const result = await response.json();
+
+                loading.style.display = 'none';
+                resultsSection.style.display = 'block';
+
+                if (result.results && result.results.length > 0) {
+                    resultsCount.textContent = `找到 ${result.results.length} 条相关文档`;
+                    resultsList.innerHTML = result.results.map((item, index) => `
+                        <div class="result-item">
+                            <div class="result-header">
+                                <div class="result-title">${item.title || '无标题'}</div>
+                                <div class="result-score">匹配度: ${(item.similarity * 100).toFixed(2)}%</div>
+                            </div>
+                            <div class="result-content">${highlightMatch ? highlightText(item.content, query) : item.content}</div>
+                            <div class="result-meta">
+                                <span>📄 ID: ${item.id}</span>
+                                ${item.metadata ? `<span>📁 来源: ${item.metadata.source_file || '未知'}</span>` : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                } else {
+                    resultsCount.textContent = '未找到相关文档';
+                    resultsList.innerHTML = `
+                        <div class="no-results">
+                            <div class="no-results-icon">🔍</div>
+                            <div>未找到匹配的文档</div>
+                            <div style="margin-top: 10px; font-size: 14px;">尝试调整相似度阈值或使用不同的关键词</div>
+                        </div>
+                    `;
+                }
+
+            } catch (error) {
+                loading.style.display = 'none';
+                showToast('检索失败: ' + error.message, 'error');
+                console.error(error);
+            } finally {
+                searchBtn.disabled = false;
+            }
+        }
+
+        // 高亮文本
+        function highlightText(text, query) {
+            if (!query) return text;
+            
+            const words = query.split(/\s+/);
+            let highlighted = text;
+            
+            words.forEach(word => {
+                if (word.length > 0) {
+                    const regex = new RegExp(`(${word})`, 'gi');
+                    highlighted = highlighted.replace(regex, '<span class="highlight">$1</span>');
+                }
+            });
+            
+            return highlighted;
+        }
+
+        // 显示提示
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show';
+            
+            if (type === 'error') {
+                toast.style.borderLeft = '4px solid #ff4757';
+            } else if (type === 'success') {
+                toast.style.borderLeft = '4px solid #2ed573';
+            } else {
+                toast.style.borderLeft = '4px solid #667eea';
+            }
+
+            setTimeout(() => {
+                toast.className = 'toast';
+            }, 3000);
+        }
+
+        // 页面加载时聚焦搜索框
+        window.addEventListener('load', () => {
+            searchInput.focus();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>向量数据库 - 文档上传</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: white;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 12px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 64px;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-text {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .upload-hint {
+            font-size: 14px;
+            color: #999;
+        }
+
+        .config-section {
+            margin-top: 30px;
+        }
+
+        .config-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .config-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .config-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .config-input {
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .config-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .config-input::placeholder {
+            color: #aaa;
+        }
+
+        .file-list {
+            margin-top: 30px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            background: #f8f9ff;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .file-icon {
+            font-size: 24px;
+        }
+
+        .file-name {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .file-size {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .remove-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s;
+        }
+
+        .remove-btn:hover {
+            background: #ff3838;
+        }
+
+        .upload-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .upload-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e0e0e0;
+            border-radius: 3px;
+            margin-top: 20px;
+            overflow: hidden;
+            display: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+
+        .result-section {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .result-card {
+            background: #f8f9ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 15px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            color: #666;
+        }
+
+        .result-value {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .success {
+            color: #2ed573;
+        }
+
+        .error {
+            color: #ff4757;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 1000;
+        }
+
+        .toast.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .nav-links {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .nav-link {
+            color: white;
+            text-decoration: none;
+            margin: 0 15px;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 8px;
+            transition: background 0.3s;
+        }
+
+        .nav-link:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .nav-link.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .checkbox-label {
+            font-size: 14px;
+            color: #666;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 向量数据库文档管理</h1>
+        
+        <div class="nav-links">
+            <a href="/" class="nav-link active">📄 上传文档</a>
+            <a href="/search.html" class="nav-link">🔍 检索文档</a>
+            <a href="/docs" class="nav-link">📖 API文档</a>
+        </div>
+
+        <div class="card">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <div class="upload-text">拖拽文件到此处或点击上传</div>
+                <div class="upload-hint">支持 TXT、MD、JSON 格式文件</div>
+                <input type="file" id="fileInput" style="display: none" multiple accept=".txt,.md,.json">
+            </div>
+
+            <div class="config-section">
+                <div class="config-title">⚙️ 切片配置</div>
+                <div class="config-grid">
+                    <div class="config-item">
+                        <label class="config-label">换行符切片（支持多个，用英文逗号分隔）</label>
+                        <input type="text" class="config-input" id="splitByNewline" placeholder="例如: \\n\\n, \\n（默认：双换行）">
+                    </div>
+                    <div class="config-item">
+                        <label class="config-label">字符数切片</label>
+                        <input type="number" class="config-input" id="splitByChars" placeholder="例如: 500（留空则不启用）" min="100">
+                    </div>
+                    <div class="config-item">
+                        <label class="config-label">切片重叠字符数</label>
+                        <input type="number" class="config-input" id="overlapChars" placeholder="例如: 50（默认：0）" min="0" value="0">
+                    </div>
+                </div>
+                
+                <div class="checkbox-group">
+                    <input type="checkbox" id="autoVectorize" checked>
+                    <label class="checkbox-label" for="autoVectorize">上传后自动向量化</label>
+                </div>
+            </div>
+
+            <div class="file-list" id="fileList" style="display: none;">
+                <div class="config-title">📋 待上传文件</div>
+                <div id="fileItems"></div>
+            </div>
+
+            <button class="upload-btn" id="uploadBtn" disabled>
+                上传并处理文档
+            </button>
+
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+
+            <div class="result-section" id="resultSection">
+                <div class="config-title">📊 处理结果</div>
+                <div class="result-card">
+                    <div class="result-item">
+                        <span class="result-label">处理状态</span>
+                        <span class="result-value" id="resultStatus">-</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">上传文件数</span>
+                        <span class="result-value" id="resultFiles">-</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">生成切片数</span>
+                        <span class="result-value" id="resultChunks">-</span>
+                    </div>
+                    <div class="result-item">
+                        <span class="result-label">向量化状态</span>
+                        <span class="result-value" id="resultVectorized">-</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const fileItems = document.getElementById('fileItems');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+        const resultSection = document.getElementById('resultSection');
+
+        let selectedFiles = [];
+
+        // 点击上传区域
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // 文件选择
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+        });
+
+        // 拖拽事件
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        // 处理文件
+        function handleFiles(files) {
+            const validFiles = Array.from(files).filter(file => {
+                const ext = file.name.split('.').pop().toLowerCase();
+                return ['txt', 'md', 'json'].includes(ext);
+            });
+
+            if (validFiles.length === 0) {
+                showToast('请上传 TXT、MD 或 JSON 格式的文件', 'error');
+                return;
+            }
+
+            selectedFiles = [...selectedFiles, ...validFiles];
+            updateFileList();
+            uploadBtn.disabled = false;
+        }
+
+        // 更新文件列表
+        function updateFileList() {
+            if (selectedFiles.length === 0) {
+                fileList.style.display = 'none';
+                uploadBtn.disabled = true;
+                return;
+            }
+
+            fileList.style.display = 'block';
+            fileItems.innerHTML = selectedFiles.map((file, index) => `
+                <div class="file-item">
+                    <div class="file-info">
+                        <span class="file-icon">📄</span>
+                        <div>
+                            <div class="file-name">${file.name}</div>
+                            <div class="file-size">${formatFileSize(file.size)}</div>
+                        </div>
+                    </div>
+                    <button class="remove-btn" onclick="removeFile(${index})">移除</button>
+                </div>
+            `).join('');
+        }
+
+        // 移除文件
+        function removeFile(index) {
+            selectedFiles.splice(index, 1);
+            updateFileList();
+        }
+
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        // 上传文件
+        uploadBtn.addEventListener('click', async () => {
+            if (selectedFiles.length === 0) return;
+
+            uploadBtn.disabled = true;
+            progressBar.style.display = 'block';
+            resultSection.style.display = 'none';
+
+            try {
+                // 读取配置
+                const splitByNewline = document.getElementById('splitByNewline').value || '\\n\\n';
+                const splitByChars = document.getElementById('splitByChars').value;
+                const overlapChars = document.getElementById('overlapChars').value || '0';
+                const autoVectorize = document.getElementById('autoVectorize').checked;
+
+                // 读取所有文件内容
+                const documents = [];
+                let totalChunks = 0;
+
+                for (let i = 0; i < selectedFiles.length; i++) {
+                    const file = selectedFiles[i];
+                    const content = await readFileContent(file);
+                    
+                    // 更新进度
+                    progressFill.style.width = ((i + 1) / selectedFiles.length * 50) + '%';
+
+                    // 切片处理
+                    const chunks = splitContent(content, {
+                        splitByNewline: splitByNewline.split(',').map(s => s.trim()).filter(s => s),
+                        splitByChars: splitByChars ? parseInt(splitByChars) : null,
+                        overlapChars: parseInt(overlapChars)
+                    });
+
+                    chunks.forEach((chunk, index) => {
+                        documents.push({
+                            title: `${file.name} - 切片${index + 1}`,
+                            content: chunk,
+                            metadata_json: {
+                                source_file: file.name,
+                                chunk_index: index,
+                                total_chunks: chunks.length,
+                                file_size: file.size
+                            }
+                        });
+                    });
+
+                    totalChunks += chunks.length;
+                }
+
+                // 上传到服务器
+                const response = await fetch('/vectorize', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        documents: documents,
+                        auto_vectorize: autoVectorize
+                    })
+                });
+
+                const result = await response.json();
+
+                progressFill.style.width = '100%';
+
+                // 显示结果
+                resultSection.style.display = 'block';
+                document.getElementById('resultStatus').textContent = result.success ? '成功 ✅' : '失败 ❌';
+                document.getElementById('resultStatus').className = 'result-value ' + (result.success ? 'success' : 'error');
+                document.getElementById('resultFiles').textContent = selectedFiles.length;
+                document.getElementById('resultChunks').textContent = totalChunks;
+                document.getElementById('resultVectorized').textContent = result.vectorized_count + ' 条';
+
+                if (result.success) {
+                    showToast(`成功上传 ${selectedFiles.length} 个文件，生成 ${totalChunks} 个切片`, 'success');
+                    selectedFiles = [];
+                    updateFileList();
+                    fileInput.value = '';
+                } else {
+                    showToast('上传失败: ' + result.message, 'error');
+                }
+
+            } catch (error) {
+                showToast('上传失败: ' + error.message, 'error');
+                console.error(error);
+            } finally {
+                uploadBtn.disabled = false;
+                setTimeout(() => {
+                    progressBar.style.display = 'none';
+                    progressFill.style.width = '0%';
+                }, 1000);
+            }
+        });
+
+        // 读取文件内容
+        function readFileContent(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => resolve(e.target.result);
+                reader.onerror = (e) => reject(e);
+                reader.readAsText(file);
+            });
+        }
+
+        // 切片内容
+        function splitContent(content, config) {
+            let chunks = [];
+
+            // 优先使用换行符切片
+            if (config.splitByNewline && config.splitByNewline.length > 0) {
+                let parts = [content];
+                
+                config.splitByNewline.forEach(separator => {
+                    // 处理转义字符
+                    const actualSeparator = separator
+                        .replace(/\\n/g, '\n')
+                        .replace(/\\t/g, '\t')
+                        .replace(/\\r/g, '\r');
+                    
+                    const newParts = [];
+                    parts.forEach(part => {
+                        newParts.push(...part.split(actualSeparator));
+                    });
+                    parts = newParts;
+                });
+
+                chunks = parts.filter(part => part.trim());
+            } else {
+                chunks = [content];
+            }
+
+            // 如果设置了字符数切片，进一步切分
+            if (config.splitByChars && config.splitByChars > 0) {
+                const finalChunks = [];
+                chunks.forEach(chunk => {
+                    if (chunk.length > config.splitByChars) {
+                        // 按字符数切分，带重叠
+                        for (let i = 0; i < chunk.length; i += config.splitByChars - config.overlapChars) {
+                            finalChunks.push(chunk.slice(i, i + config.splitByChars));
+                        }
+                    } else {
+                        finalChunks.push(chunk);
+                    }
+                });
+                chunks = finalChunks;
+            }
+
+            return chunks;
+        }
+
+        // 显示提示
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show';
+            
+            if (type === 'error') {
+                toast.style.borderLeft = '4px solid #ff4757';
+            } else if (type === 'success') {
+                toast.style.borderLeft = '4px solid #2ed573';
+            } else {
+                toast.style.borderLeft = '4px solid #667eea';
+            }
+
+            setTimeout(() => {
+                toast.className = 'toast';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
